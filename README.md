@@ -119,11 +119,11 @@ map and dependency rules.
 `apps/api` splits into three authentication planes, each its own path
 prefix (and, in production, its own host — see [Environments](#environments)):
 
-| Plane     | Prefix         | Auth                                                     | Who calls it                                                  |
-| --------- | -------------- | --------------------------------------------------------- | ---------------------------------------------------------------- |
-| Dashboard | `/dashboard/*` | Clerk session (`Authorization: Bearer <session token>`)   | The DomainProof dashboard, on the signed-in builder's behalf     |
-| Public    | `/v1/*`        | Project API key (`dp_test_...` / `dp_live_...`)           | The SDK, MCP server, direct integrations                         |
-| Frontend  | `/frontend/*`  | Per-claim `frontendToken` — no session, no api key        | The hosted verification page, and `<DomainVerification />`       |
+| Plane     | Prefix         | Auth                                                    | Who calls it                                                 |
+| --------- | -------------- | ------------------------------------------------------- | ------------------------------------------------------------ |
+| Dashboard | `/dashboard/*` | Clerk session (`Authorization: Bearer <session token>`) | The DomainProof dashboard, on the signed-in builder's behalf |
+| Public    | `/v1/*`        | Project API key (`dp_test_...` / `dp_live_...`)         | The SDK, MCP server, direct integrations                     |
+| Frontend  | `/frontend/*`  | Per-claim `frontendToken` — no session, no api key      | The hosted verification page, and `<DomainVerification />`   |
 
 No plane accepts another plane's credential, and there's no privileged
 backdoor — the hosted MCP endpoint, for instance, is just another Public
@@ -167,21 +167,21 @@ route or UI yet.
 
 ## Environments
 
-|                             | URL                                                                  |
-| --------------------------- | --------------------------------------------------------------------- |
-| Web (production)            | <https://domainproof.dev>                                            |
-| Public API (production)     | <https://api.domainproof.dev> — serves `/v1/*` only                  |
-| Dashboard API (production)  | `dashboard.api.domainproof.dev` — serves `/dashboard/*` only (live)  |
-| Frontend API (production)   | `frontend.api.domainproof.dev` — serves `/frontend/*` only (live)    |
-| Hosted MCP (production)     | <https://mcp.domainproof.dev/mcp> — serves `/mcp` only               |
-| Docs (production)           | <https://domainproof.dev/docs> — served by the web app               |
-| Demo (production)           | <https://domainproof.dev/demo> — served by the web app               |
+|                            | URL                                                                 |
+| -------------------------- | ------------------------------------------------------------------- |
+| Web (production)           | <https://domainproof.dev>                                           |
+| Public API (production)    | <https://api.domainproof.dev> — serves `/v1/*` only                 |
+| Dashboard API (production) | `dashboard.api.domainproof.dev` — serves `/dashboard/*` only (live) |
+| Frontend API (production)  | `frontend.api.domainproof.dev` — serves `/frontend/*` only (live)   |
+| Hosted MCP (production)    | <https://mcp.domainproof.dev/mcp> — serves `/mcp` only              |
+| Docs (production)          | <https://domainproof.dev/docs> — served by the web app              |
+| Demo (production)          | <https://domainproof.dev/demo> — served by the web app              |
 
 |          | Local (`pnpm dev`)      | Local (`docker compose up`)   |
-| -------- | ------------------------ | ------------------------------- |
-| Web      | <http://localhost:3000>  | — (not in `compose.yaml` yet)  |
-| API      | <http://localhost:3001>  | <http://localhost:3101>        |
-| Postgres | `localhost:5432`         | `localhost:5432`               |
+| -------- | ----------------------- | ----------------------------- |
+| Web      | <http://localhost:3000> | — (not in `compose.yaml` yet) |
+| API      | <http://localhost:3001> | <http://localhost:3101>       |
+| Postgres | `localhost:5432`        | `localhost:5432`              |
 
 ## Quickstart
 
@@ -218,23 +218,23 @@ the api configured with that instance — locally that's normally one dev
 instance for both.
 
 | Var                                                                          | Required? | For                                                                                                                                                                                                                                                                                                                                                                                      |
-| ----------------------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ---------------------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `DATABASE_URL`                                                               | Yes       | Postgres connection string. The `.env.example` default matches `compose.yaml`'s `db` service.                                                                                                                                                                                                                                                                                            |
-| `CLERK_JWKS_URL`, `CLERK_ISSUER`                                             | No*       | Session auth for the dashboard API. Unset means routes that need it (`/dashboard/*`) respond `500 auth_not_configured` instead of the app refusing to boot — but the dashboard plane (and Clerk sign-in) won't work at all until these are set. See [Clerk setup](#clerk-setup).                                                                                                       |
+| `CLERK_JWKS_URL`, `CLERK_ISSUER`                                             | No*       | Session auth for the dashboard API. Unset means routes that need it (`/dashboard/*`) respond `500 auth_not_configured` instead of the app refusing to boot — but the dashboard plane (and Clerk sign-in) won't work at all until these are set. See [Clerk setup](#clerk-setup).                                                                                                         |
 | `WEB_ORIGIN`                                                                 | No        | The dashboard web app's origin, for the dashboard plane's CORS policy — the only plane a browser calls directly. Unset allows any origin.                                                                                                                                                                                                                                                |
 | `VERIFICATION_BASE_URL`                                                      | No        | Base URL (including the `/verify` path) the public API's `verificationUrl` and the Cloudflare one-click callback's redirect are built against. Unset defaults to `https://domainproof.dev/verify` when `NODE_ENV` is `production`, and to `http://localhost:3000/verify` in `development`/`test`; set explicitly for staging/preview to point at that environment's own web app instead. |
 | `PUBLIC_API_HOST`, `DASHBOARD_API_HOST`, `FRONTEND_API_HOST`, `MCP_API_HOST` | No        | Production-only host restriction, one per plane plus the hosted MCP endpoint (see [API](#api) below). Unset means no restriction — local dev and tests reach every plane on one origin.                                                                                                                                                                                                  |
 | `DOMAINPROOF_BASE_URL`                                                       | No        | Where the hosted MCP endpoint's per-request SDK client sends tool-call requests — this same service's own `/v1` plane. Unset defaults to the SDK's own production default (`https://api.domainproof.dev`) when `NODE_ENV` is `production`, and to `http://localhost:$PORT` in `development`/`test`; override explicitly for staging.                                                     |
-| `PORT`                                                                       | No        | Defaults to `3001`.                                                                                                                                                                                                                                                                                                                                                                       |
+| `PORT`                                                                       | No        | Defaults to `3001`.                                                                                                                                                                                                                                                                                                                                                                      |
 | `RESEND_API_KEY`                                                             | No        | Enables the email notification subscribers. Unset means they're never registered — the app boots and every request still works, just without emails sent.                                                                                                                                                                                                                                |
-| `EMAIL_FROM`                                                                 | No        | Defaults to `DomainProof <notifications@domainproof.dev>`.                                                                                                                                                                                                                                                                                                                                |
-| `LOG_LEVEL`                                                                  | No        | Verbosity for the api's pino logger — one of `fatal`, `error`, `warn`, `info`, `debug`, `trace`. Defaults to `info`; `debug` additionally logs sanitized request/response payloads.                                                                                                                                                                                                       |
+| `EMAIL_FROM`                                                                 | No        | Defaults to `DomainProof <notifications@domainproof.dev>`.                                                                                                                                                                                                                                                                                                                               |
+| `LOG_LEVEL`                                                                  | No        | Verbosity for the api's pino logger — one of `fatal`, `error`, `warn`, `info`, `debug`, `trace`. Defaults to `info`; `debug` additionally logs sanitized request/response payloads.                                                                                                                                                                                                      |
 | `WEBHOOK_MAX_ATTEMPTS`                                                       | No        | Total delivery attempts (including the first) before a webhook delivery is marked `failed` for good. Defaults to `5`.                                                                                                                                                                                                                                                                    |
-| `RECHECK_ENABLED`                                                            | No        | Defaults to `true`. Set to `false` to disable the background recheck scheduler (see [API](#api) below).                                                                                                                                                                                                                                                                                   |
-| `RECHECK_INTERVAL_MS`                                                        | No        | Defaults to `60000` (1 minute). How often the recheck scheduler ticks.                                                                                                                                                                                                                                                                                                                    |
-| `RECHECK_BATCH_SIZE`                                                         | No        | Defaults to `10`. How many domains each of a tick's two batches processes at most.                                                                                                                                                                                                                                                                                                        |
+| `RECHECK_ENABLED`                                                            | No        | Defaults to `true`. Set to `false` to disable the background recheck scheduler (see [API](#api) below).                                                                                                                                                                                                                                                                                  |
+| `RECHECK_INTERVAL_MS`                                                        | No        | Defaults to `60000` (1 minute). How often the recheck scheduler ticks.                                                                                                                                                                                                                                                                                                                   |
+| `RECHECK_BATCH_SIZE`                                                         | No        | Defaults to `10`. How many domains each of a tick's two batches processes at most.                                                                                                                                                                                                                                                                                                       |
 | `CLOUDFLARE_OAUTH_CLIENT_ID`, `CLOUDFLARE_OAUTH_CLIENT_SECRET`               | No        | Private OAuth client credentials for the Cloudflare one-click DNS setup flow (see [Cloudflare one-click DNS setup](#cloudflare-one-click-dns-setup) below). Both unset means the routes respond `404 not_configured` instead of the app refusing to boot.                                                                                                                                |
-| `CLOUDFLARE_OAUTH_REDIRECT_URI`                                              | No        | Overrides the redirect URI the api sends Cloudflare during the one-click DNS setup flow, for staging/preview environments running under their own host. Unset defaults to the production frontend-API callback URL.                                                                                                                                                                       |
+| `CLOUDFLARE_OAUTH_REDIRECT_URI`                                              | No        | Overrides the redirect URI the api sends Cloudflare during the one-click DNS setup flow, for staging/preview environments running under their own host. Unset defaults to the production frontend-API callback URL.                                                                                                                                                                      |
 
 \* Optional for the api to boot; required for the dashboard plane and
 Clerk sign-in to actually work — see [Clerk setup](#clerk-setup).
@@ -260,13 +260,13 @@ against a real Postgres, migrations included (the api runs them at boot).
 `apps/web` (`pnpm --filter web dev`, default <http://localhost:3000>).
 `apps/web/.env.local` (`apps/web/.env.example` has the full annotated list):
 
-| Var                                                     | Required?   | For                                                                                                                                                                                                                                                                                         |
-| --------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_API_URL`                                   | Yes         | Dashboard API base URL. Local default matches `apps/api`'s default `PORT` (`http://localhost:3001`).                                                                                                                                                                                        |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | Yes         | Clerk auth — must come from the same Clerk instance as `apps/api`'s `CLERK_JWKS_URL`/`CLERK_ISSUER` (see [Clerk setup](#clerk-setup)).                                                                                                                                                     |
-| `NEXT_PUBLIC_FRONTEND_API_URL`                          | No          | Base URL of the Frontend API plane the hosted verification page (`/verify/[token]`) calls directly from the browser — see below. Defaults to `http://localhost:3001`; production is `https://frontend.api.domainproof.dev`.                                                                 |
-| `DEMO_DOMAINPROOF_API_KEY`                              | For `/demo` | Server-only test-mode DomainProof API key the `/demo` (Sitegrade) app uses via `@domainproof/sdk`. See [Running the demo locally](#running-the-demo-locally).                                                                                                                              |
-| `DEMO_DOMAINPROOF_BASE_URL`                             | No          | Overrides the SDK's production default for the `/demo` app. Unset already defaults to `http://localhost:3001` under `next dev` (`NODE_ENV=development`); set explicitly for staging/preview, where `NODE_ENV` is `production`.                                                              |
+| Var                                                     | Required?   | For                                                                                                                                                                                                                            |
+| ------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `NEXT_PUBLIC_API_URL`                                   | Yes         | Dashboard API base URL. Local default matches `apps/api`'s default `PORT` (`http://localhost:3001`).                                                                                                                           |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | Yes         | Clerk auth — must come from the same Clerk instance as `apps/api`'s `CLERK_JWKS_URL`/`CLERK_ISSUER` (see [Clerk setup](#clerk-setup)).                                                                                         |
+| `NEXT_PUBLIC_FRONTEND_API_URL`                          | No          | Base URL of the Frontend API plane the hosted verification page (`/verify/[token]`) calls directly from the browser — see below. Defaults to `http://localhost:3001`; production is `https://frontend.api.domainproof.dev`.    |
+| `DEMO_DOMAINPROOF_API_KEY`                              | For `/demo` | Server-only test-mode DomainProof API key the `/demo` (Sitegrade) app uses via `@domainproof/sdk`. See [Running the demo locally](#running-the-demo-locally).                                                                  |
+| `DEMO_DOMAINPROOF_BASE_URL`                             | No          | Overrides the SDK's production default for the `/demo` app. Unset already defaults to `http://localhost:3001` under `next dev` (`NODE_ENV=development`); set explicitly for staging/preview, where `NODE_ENV` is `production`. |
 
 `apps/web` hosts the hosted verification page at `/verify/[token]` — the
 unauthenticated, token-scoped page a domain owner lands on from a claim's
@@ -298,7 +298,7 @@ step (step 4) that's easy to miss and currently undocumented anywhere else.
    CLERK_ISSUER=https://<your-instance-domain>
    ```
 
-   Both apps must point at the *same* Clerk instance — a session token
+   Both apps must point at the _same_ Clerk instance — a session token
    minted by one instance fails verification against another's JWKS.
 
 4. **Add the email claim to the session token.** Clerk's session token
@@ -328,14 +328,14 @@ nothing to publish anywhere (`apps/api/src/infra/dns/sandbox.ts`). Requires
 a test-mode key (`dp_test_...`); a live-mode key gets
 `400 sandbox_requires_test_mode`.
 
-| Domain                        | Behavior                                                                                                            |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `verified.test`                | Correct record from the very first check — verifies immediately.                                                    |
-| `pending-then-verified.test`   | `not_found` for 12 seconds after the claim, then the correct record appears.                                        |
-| `wrong-value.test`             | Always returns a syntactically valid but incorrect record — reports `wrong_value` forever.                          |
-| `nxdomain.test`                | Never resolves — reports `not_found` forever.                                                                        |
-| `flaky.test`                   | Alternates every 30 seconds between unreachable and the correct record.                                              |
-| `conflict.test`                | Resolves correctly, exactly like `verified.test` — claim it twice under the same mode to see `409 domain_already_claimed`. |
+| Domain                       | Behavior                                                                                                                   |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `verified.test`              | Correct record from the very first check — verifies immediately.                                                           |
+| `pending-then-verified.test` | `not_found` for 12 seconds after the claim, then the correct record appears.                                               |
+| `wrong-value.test`           | Always returns a syntactically valid but incorrect record — reports `wrong_value` forever.                                 |
+| `nxdomain.test`              | Never resolves — reports `not_found` forever.                                                                              |
+| `flaky.test`                 | Alternates every 30 seconds between unreachable and the correct record.                                                    |
+| `conflict.test`              | Resolves correctly, exactly like `verified.test` — claim it twice under the same mode to see `409 domain_already_claimed`. |
 
 Append `+<anything>` to a journey's label (e.g. `verified+run1.test`) to get
 an independent domain that scripts the same journey without colliding with
@@ -780,7 +780,7 @@ Every delivery carries three headers alongside `content-type:
 application/json`:
 
 | Header                          | Value                                                                                     |
-| -------------------------------- | ------------------------------------------------------------------------------------------- |
+| ------------------------------- | ----------------------------------------------------------------------------------------- |
 | `domainproof-webhook-id`        | The delivery's id — stable across retries of the same delivery, so a receiver can dedupe. |
 | `domainproof-webhook-timestamp` | Unix seconds at send time.                                                                |
 | `domainproof-webhook-signature` | `sha256=<hex hmac>`, computed as below.                                                   |
