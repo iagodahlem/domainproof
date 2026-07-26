@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Check as CheckIcon, Copy } from 'lucide-react'
 import { DomainVerification } from '@domainproof/react'
-import type { Verification } from '@domainproof/react'
+import type { Provider, Verification } from '@domainproof/react'
 import '@domainproof/react/styles.css'
 import { SgButton } from './sg-button'
 
@@ -40,11 +40,56 @@ export function VerifyGate({
   onVerified,
 }: VerifyGateProps) {
   const [copied, setCopied] = useState(false)
-  // Lets a visitor claim a domain other than the one already scanned/claimed
-  // — reset per scan (`domain` changes) so a prior scan's choice doesn't
-  // carry over into the next one.
-  const [verifyOther, setVerifyOther] = useState(false)
-  useEffect(() => setVerifyOther(false), [domain])
+  // The claimed domain's DNS provider, read once via the frontend plane's
+  // own GET (the same read the hosted page's poll uses) the moment
+  // `frontendToken` binds — drives the Cloudflare one-click hint below.
+  // Stays `null` until that read resolves, or if it fails or 404s; a
+  // missing hint just means no hint, never an error state on its own.
+  const [provider, setProvider] = useState<Provider | null>(null)
+  // Set by `handleVerified` below the first time *this* widget reports
+  // verified — hides the Cloudflare hint without a second poll, since
+  // `DomainVerification`'s own `onVerified` already fires on exactly that
+  // transition (including immediately, if the claim was already verified
+  // when the widget first loaded).
+  const [verifiedHere, setVerifiedHere] = useState(false)
+
+  // Reset alongside `frontendToken` itself changing — a fresh scan (a new
+  // `domain`) always produces a fresh token before this effect's fetch
+  // could resolve for the old one, so keying off `frontendToken` alone
+  // covers both a new scan and a reclaim (see status/route.ts).
+  useEffect(() => {
+    setProvider(null)
+    setVerifiedHere(false)
+    if (!frontendToken) return
+    let cancelled = false
+    void (async () => {
+      try {
+        const response = await fetch(
+          `${frontendApiBaseUrl()}/frontend/verifications/${frontendToken}`,
+          { headers: { accept: 'application/json' } },
+        )
+        if (!response.ok || cancelled) return
+        const data = (await response.json()) as { provider: Provider }
+        if (!cancelled) setProvider(data.provider)
+      } catch {
+        // The hint is a nice-to-have — a failed lookup just leaves it hidden.
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [frontendToken])
+
+  function handleVerified(verification: Verification) {
+    setVerifiedHere(true)
+    onVerified(verification)
+  }
+
+  const showCloudflareHint =
+    frontendToken !== null &&
+    hostedUrl !== null &&
+    provider === 'cloudflare' &&
+    !verifiedHere
 
   async function handleCopy() {
     if (!hostedUrl) return
@@ -105,7 +150,7 @@ export function VerifyGate({
         <span className="absolute top-0 right-0 rounded-bl-sg-sm border-b border-l border-white/10 bg-sg-dp-surface px-3 py-1.5 font-sg-mono text-3xs tracking-wide text-sg-dp-text-muted uppercase">
           Embedded &middot; @domainproof/react
         </span>
-        {frontendToken && !verifyOther ? (
+        {frontendToken ? (
           <>
             <p className="mb-4 font-sg-body text-xs leading-relaxed text-sg-dp-text-muted">
               Live status for the domain we just claimed above — the exact same
@@ -116,16 +161,21 @@ export function VerifyGate({
               frontendToken={frontendToken}
               baseUrl={frontendApiBaseUrl()}
               theme="dark"
-              onVerified={onVerified}
+              onVerified={handleVerified}
             />
-            {sessionToken ? (
-              <button
-                type="button"
-                onClick={() => setVerifyOther(true)}
-                className="mt-4 self-start font-sg-body text-2xs text-sg-dp-text-muted underline hover:text-sg-dp-text"
-              >
-                Verify a different domain instead
-              </button>
+            {showCloudflareHint ? (
+              <p className="mt-4 font-sg-body text-2xs leading-relaxed text-sg-dp-text-muted">
+                This domain is on Cloudflare — the hosted page can add the
+                record for you with one click.{' '}
+                <a
+                  href={hostedUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline hover:text-white"
+                >
+                  Add it there
+                </a>
+              </p>
             ) : null}
           </>
         ) : sessionToken ? (
@@ -142,15 +192,6 @@ export function VerifyGate({
               theme="dark"
               onVerified={onVerified}
             />
-            {frontendToken ? (
-              <button
-                type="button"
-                onClick={() => setVerifyOther(false)}
-                className="mt-4 self-start font-sg-body text-2xs text-sg-dp-text-muted underline hover:text-sg-dp-text"
-              >
-                Back to {domain}
-              </button>
-            ) : null}
           </>
         ) : (
           <div className="font-sg-body text-xs text-sg-dp-text-muted">
